@@ -12,5 +12,6 @@ gpu_desired_size = 0
 model_name = "Qwen/Qwen2.5-7B-Instruct"
 model_revision = "a09a35458c702b33eeacc393d103063234e8bc28"
 served_model_name = "qwen-2.5-7b"
+model_max_len = 8192
 web_domain = "acme.com"
 web_allowed_cidrs = ["10.0.0.0/16"]

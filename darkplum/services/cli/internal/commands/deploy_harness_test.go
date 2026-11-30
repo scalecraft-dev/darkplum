@@ -271,6 +271,7 @@ func outputsJSON(gpu int, mut func(map[string]any)) string {
 		"bedrock_invoke_arns": []string{"arn:aws:bedrock:us-east-2:123456789012:inference-profile/us.anthropic.claude-*"},
 	}
 	if gpu > 0 {
+		v["model_max_len"] = 8192
 		v["model_name"], v["model_revision"], v["served_model_name"] = "Qwen/Qwen2.5-7B-Instruct", "main", "qwen-2.5-7b"
 	}
 	if mut != nil {

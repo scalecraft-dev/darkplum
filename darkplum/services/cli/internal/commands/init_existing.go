@@ -133,6 +133,7 @@ func describeInstall(w interface{ Write([]byte) (int, error) }, name string, tf 
 	}
 	if tf.GPUDesired > 0 {
 		row("models", fmt.Sprintf("Bedrock + self-hosted: %d × %s, %s", tf.GPUDesired, orDefault(tf.GPUType, defaultGPUInstance), orDefault(first("model_name"), modelCatalog[0].ID)))
+		row("context", orDefault(tf.Raw["model_max_len"], strconv.Itoa(defaultMaxModelLen))+" tokens (prompt + output; change with --max-model-len)")
 	} else {
 		row("models", "Bedrock only")
 	}
@@ -429,7 +430,7 @@ func currentWeb(raw map[string]string) (domain, host string) {
 // equal to what it has) do not, so a script that passes them on every run keeps
 // the old behaviour.
 func (c *InitCmd) changesSettings(raw map[string]string) bool {
-	return c.SemanticRouter != "" || c.changesHosting(raw) || c.changesWeb(raw)
+	return c.MaxModelLen != nil || c.SemanticRouter != "" || c.changesHosting(raw) || c.changesWeb(raw)
 }
 
 // currentGPUInstance is the GPU type the install has: its own, else the default of
@@ -583,7 +584,7 @@ func (c *InitCmd) applyFlagChanges(env *initEnv, dir string, raw map[string]stri
 	}
 
 	n := 0
-	for _, b := range []bool{hosting, web, router} {
+	for _, b := range []bool{hosting, web, router, c.MaxModelLen != nil} {
 		if b {
 			n++
 		}
@@ -652,6 +653,12 @@ func (c *InitCmd) applyFlagChanges(env *initEnv, dir string, raw map[string]stri
 			return fail(err)
 		}
 		done = append(done, "model hosting")
+	}
+	if c.MaxModelLen != nil {
+		if err := c.changeModelLen(env, dir); err != nil {
+			return fail(err)
+		}
+		done = append(done, "model context")
 	}
 	if router {
 		if err := c.changeRouter(env, dir, rec); err != nil {

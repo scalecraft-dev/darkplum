@@ -78,6 +78,30 @@ func TestRenderRealTemplate(t *testing.T) {
 	if dep["strategy"].(map[string]any)["type"] != "Recreate" {
 		t.Error("deployment lost its Recreate strategy")
 	}
+	if !strings.Contains(s, "vllm/vllm-openai:v0.34.0@sha256:") || !strings.Contains(s, `"args":["/model"`) {
+		t.Error("additional models must use the pinned modern vLLM CLI and positional model")
+	}
+	for _, bad := range []string{`"--model"`, "--disable-log-requests", "--enable-log-requests"} {
+		if strings.Contains(s, bad) {
+			t.Errorf("incompatible or unsafe startup argument %s", bad)
+		}
+	}
+}
+
+func TestRenderQwen38UsesModelRuntime(t *testing.T) {
+	objs, err := Render(realK8s(t), Spec{Name: "qwen38", HF: "Qwen/Qwen3.8-27B-FP8", Revision: strings.Repeat("a", 40), MaxLen: 4096})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := json.Marshal(objs)
+	for _, want := range []string{"v0.34.0@sha256:", "qwen3_coder", "56Gi", "80Gi", "4096", "vllm-qwen38"} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("models add lacks %s", want)
+		}
+	}
+	if strings.Contains(string(b), "--disable-log-requests") {
+		t.Error("modern runtime cannot accept the removed logging flag")
+	}
 }
 
 // A value that looks like another placeholder is data, not a token.

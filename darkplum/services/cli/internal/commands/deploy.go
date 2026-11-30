@@ -1963,7 +1963,7 @@ const inferenceNS = "darkplum-inference"
 // loading takes 15-25 minutes and `configure` shows it. An error leaves the
 // platform as it is; the caller reports degraded.
 func (e *deployEnv) deployGPU(ctx context.Context, kc *kube.Client, fsys fs.FS, out deployOutputs) error {
-	plan, err := manifests.GPU(fsys, manifests.GPUInputs{ModelName: out.ModelName, ModelRevision: out.ModelRevision, ServedModelName: out.ServedModel})
+	plan, err := manifests.GPU(fsys, manifests.GPUInputs{ModelName: out.ModelName, ModelRevision: out.ModelRevision, ServedModelName: out.ServedModel, MaxModelLen: out.MaxModelLen})
 	if err != nil {
 		return err
 	}

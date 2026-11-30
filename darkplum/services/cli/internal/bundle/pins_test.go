@@ -54,7 +54,7 @@ func TestEmbeddedBundlePinsEveryThirdPartyImage(t *testing.T) {
 	}
 	joined := strings.Join(have, "\n")
 	for _, want := range []string{
-		"vllm/vllm-openai:v0.6.6@sha256:6956052a3491118df885b37e240abebaf839b62495c3d54e617cb8401c54717b",
+		"vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1",
 		"nvcr.io/nvidia/k8s-device-plugin:v0.20.1@sha256:",
 		"v0.3.0@sha256:5c5a6421f7a1fc0596fc7e9053b35952fef4bc12564c01a3f7315c51e3602ae6", // semantic router
 	} {

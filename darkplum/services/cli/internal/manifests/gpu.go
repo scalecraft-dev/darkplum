@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io/fs"
 	"regexp"
+	"strconv"
 )
 
 // Names of the platform phases Platform returns, for callers that must do
@@ -17,10 +18,11 @@ const (
 )
 
 // GPUInputs describe the one self-hosted model an install is created with (the
-// Terraform model_name, model_revision and served_model_name outputs). Further
+// Terraform model_name, model_revision, served_model_name and model_max_len outputs). Further
 // models are added later with `darkplum models`.
 type GPUInputs struct {
 	ModelName, ModelRevision, ServedModelName string
+	MaxModelLen                               int
 }
 
 var (
@@ -31,6 +33,8 @@ var (
 
 func (in GPUInputs) validate() error {
 	switch {
+	case in.MaxModelLen < 1:
+		return fmt.Errorf("model_max_len must be a positive integer, got %d", in.MaxModelLen)
 	case !modelNameRe.MatchString(in.ModelName):
 		return fmt.Errorf("model_name %q is not a Hugging Face model id", in.ModelName)
 	case !revisionRe.MatchString(in.ModelRevision):
@@ -83,6 +87,12 @@ func GPU(k8s fs.FS, in GPUInputs) (GPUPlan, error) {
 		return GPUPlan{}, err
 	}
 	if err := SetArg(d, "PLACEHOLDER_SERVED_MODEL_NAME", in.ServedModelName); err != nil {
+		return GPUPlan{}, err
+	}
+	if err := SetArg(d, "PLACEHOLDER_MAX_MODEL_LEN", strconv.Itoa(in.MaxModelLen)); err != nil {
+		return GPUPlan{}, err
+	}
+	if err := ApplyModelProfile(k8s, d, in.ModelName); err != nil {
 		return GPUPlan{}, err
 	}
 	if err := Check(append(append([]Object{}, plan.DevicePlugin...), plan.Workload...), map[string]string{}); err != nil {

@@ -277,7 +277,7 @@ func TestJSONListIsWhatKubectlApplyTakes(t *testing.T) {
 }
 
 func TestGPUPlanPatchesTheModelAndPinsEverything(t *testing.T) {
-	plan, err := GPU(k8s(t), GPUInputs{ModelName: "Qwen/Qwen2.5-7B-Instruct", ModelRevision: "a09a35458c702b33eeacc393d103063234e8bc28", ServedModelName: "qwen-2.5-7b"})
+	plan, err := GPU(k8s(t), GPUInputs{MaxModelLen: 8192, ModelName: "Qwen/Qwen2.5-7B-Instruct", ModelRevision: "a09a35458c702b33eeacc393d103063234e8bc28", ServedModelName: "qwen-2.5-7b"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -307,8 +307,10 @@ func TestGPUPlanPatchesTheModelAndPinsEverything(t *testing.T) {
 }
 
 func TestGPUPlanRefusesBadInputs(t *testing.T) {
-	good := GPUInputs{ModelName: "Qwen/Qwen2.5-7B-Instruct", ModelRevision: "main", ServedModelName: "qwen"}
+	good := GPUInputs{MaxModelLen: 8192, ModelName: "Qwen/Qwen2.5-7B-Instruct", ModelRevision: "main", ServedModelName: "qwen"}
 	for name, mut := range map[string]func(*GPUInputs){
+		"zero context":       func(i *GPUInputs) { i.MaxModelLen = 0 },
+		"negative context":   func(i *GPUInputs) { i.MaxModelLen = -1 },
 		"empty model":        func(i *GPUInputs) { i.ModelName = "" },
 		"model with a space": func(i *GPUInputs) { i.ModelName = "a b" },
 		"yaml in revision":   func(i *GPUInputs) { i.ModelRevision = "main\n- --trust-remote-code" },

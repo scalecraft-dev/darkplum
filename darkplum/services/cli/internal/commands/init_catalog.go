@@ -36,6 +36,14 @@ var modelCatalog = []catalogModel{
 		GPUType:  "g5.xlarge",
 		Note:     "Apache-2.0, general chat",
 	},
+	{
+		ID:       "Qwen/Qwen3.8-27B-FP8",
+		Revision: "c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+		Served:   "qwen-3.8-27b",
+		GPUMemGB: 48,
+		GPUType:  "g6e.2xlarge",
+		Note:     "Apache-2.0, FP8, 48 GB GPU and 64 GiB host RAM",
+	},
 }
 
 // gpuInstance describes the GPU instance types init knows how to size.
@@ -45,9 +53,10 @@ type gpuInstance struct {
 }
 
 var gpuInstances = map[string]gpuInstance{
-	"g5.xlarge":  {VCPU: 4, MemGB: 24},
-	"g5.2xlarge": {VCPU: 8, MemGB: 24},
-	"g5.4xlarge": {VCPU: 16, MemGB: 24},
+	"g5.xlarge":   {VCPU: 4, MemGB: 24},
+	"g5.2xlarge":  {VCPU: 8, MemGB: 24},
+	"g5.4xlarge":  {VCPU: 16, MemGB: 24},
+	"g6e.2xlarge": {VCPU: 8, MemGB: 48},
 }
 
 const (

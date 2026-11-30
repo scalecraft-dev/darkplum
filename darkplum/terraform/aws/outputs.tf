@@ -107,6 +107,11 @@ output "served_model_name" {
   value       = var.served_model_name
 }
 
+output "model_max_len" {
+  description = "Default self-hosted vLLM context limit (prompt plus output tokens)."
+  value       = var.model_max_len
+}
+
 # --- Private web address (empty when web_domain is not set) ---
 
 output "web_url" {

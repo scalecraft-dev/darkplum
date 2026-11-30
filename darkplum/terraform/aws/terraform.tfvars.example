@@ -26,6 +26,7 @@
 # Self-hosted model served by vLLM.
 # model_name        = "Qwen/Qwen2.5-7B-Instruct"
 # served_model_name = "qwen-2.5-7b"
+# model_max_len     = 32768 # prompt + output tokens; default 8192; must fit GPU memory
 # model_revision    = "a09a35458c702b33eeacc393d103063234e8bc28"   # full 40-hex commit SHA, validated
 
 # Database durability. The defaults keep a week of automated backups, take a

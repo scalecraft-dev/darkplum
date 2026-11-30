@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -509,8 +510,10 @@ func TestInitCustomModel(t *testing.T) {
 func TestInitGatedConfirmed(t *testing.T) {
 	sha := strings.Repeat("ab", 20)
 	dir := t.TempDir()
-	// profile, region, mode(gpu), model: custom(3), id, gated confirm y, sha, networks, backend local, final confirm
-	env, _ := testEnv(t, newFakeCloud(), &fakeHF{err: errHFGated}, "acme\n\n2\n3\nmeta/Gated-1\ny\n"+sha+"\n\n\n2\n\n")
+	// The custom-model choice follows the catalog; adding a model must not
+	// silently change this test into a catalog-model install.
+	answers := fmt.Sprintf("acme\n\n2\n%d\nmeta/Gated-1\ny\n%s\n\n\n2\n\n", len(modelCatalog)+1, sha)
+	env, _ := testEnv(t, newFakeCloud(), &fakeHF{err: errHFGated}, answers)
 	c := &InitCmd{Cloud: "aws", Dir: dir, ClusterName: "darkplum", Domain: "acme.com"}
 	if err := c.execute(env); err != nil {
 		t.Fatal(err)

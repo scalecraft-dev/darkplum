@@ -45,7 +45,7 @@ func TestVersionShowsReleaseDigestsAndThirdPartyPins(t *testing.T) {
 		"commit      " + strings.Repeat("a", 40),
 		"gateway   ghcr.io/scalecraft-dev/darkplum-gateway@sha256:" + strings.Repeat("1", 64),
 		"web       ghcr.io/scalecraft-dev/darkplum-web@sha256:" + strings.Repeat("3", 64),
-		"vllm/vllm-openai:v0.6.6@sha256:6956052a3491118df885b37e240abebaf839b62495c3d54e617cb8401c54717b",
+		"vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1",
 		"bundle      ",
 	} {
 		if !strings.Contains(out, want) {

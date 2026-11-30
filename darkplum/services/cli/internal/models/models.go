@@ -154,6 +154,9 @@ func Render(k8s fs.FS, s Spec) ([]manifests.Object, error) {
 	if strings.Join(kinds, ",") != "Deployment,Service" {
 		return nil, fmt.Errorf("the model template holds %v, expected a Deployment and a Service", kinds)
 	}
+	if err := manifests.ApplyModelProfile(k8s, objs[0], s.HF); err != nil {
+		return nil, err
+	}
 	return objs, nil
 }
 

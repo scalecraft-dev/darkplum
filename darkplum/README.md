@@ -339,12 +339,51 @@ If the same model ID is served by more than one, the backend that keeps the
 prompt closest wins: self-hosted over cloud-managed over external API. A request
 never silently travels further than it has to.
 
-**Changing the default self-hosted model.** Any vLLM-supported, ungated Hugging
-Face model that fits in 24GB VRAM (A10G) works. Re-run `darkplum init`,
+**Changing the default self-hosted model.** Choose an ungated Hugging Face model
+supported by the deployed vLLM version that fits the selected GPU. The default
+g5.xlarge has 24 GB VRAM (A10G). Re-run `darkplum init`,
 pick Self-hosted GPU and choose a model from the reviewed list or a custom
 Hugging Face id (`--model <id>` skips the prompt). `init` checks the repo is
 public and has safetensors weights, pins its current commit SHA and records the
 result; then run `darkplum deploy` to apply it.
+
+**Self-hosted runtime.** This source tree uses vLLM 0.34.0, pinned by digest,
+for both the default model and `models add`. It uses the modern `vllm serve`
+entrypoint and keeps request/prompt logging disabled. The published 0.2.0 CLI
+still embeds vLLM 0.6.6; use a CLI built from this tree until a release includes
+the update. Deploying the update restarts the default model while it reloads.
+
+**Context length.** The default self-hosted model starts with an 8,192-token
+limit covering the prompt and generated output together. Set a positive integer
+with `init`, then deploy:
+
+```bash
+darkplum init --max-model-len 32768 --yes
+darkplum deploy
+```
+
+On an existing install this changes only the context setting, preserving the
+model, pinned revision, GPU type and node count. The setting is saved as
+`model_max_len` and survives later deploys and model-hosting changes. Installs
+without it keep the 8,192-token default. Changing it restarts the default model;
+the requested length must fit both the model's supported context and available
+GPU memory. For additional models, use `darkplum models add ... --max-len 32768`.
+
+**Qwen3.8 on one GPU.** This source tree adds `Qwen/Qwen3.8-27B-FP8` to the
+catalog, served as `qwen-3.8-27b`, with a pinned model revision.
+The profile selects one g6e.2xlarge (L40S, 48 GB GPU class, 64 GiB host RAM),
+at most four concurrent sequences, and eager execution. Context length follows
+the install setting above (or `--max-len` for `models add`).
+It enables Qwen reasoning and tool-call parsers and allows one image per
+request; video is disabled. The workload requests 40 GiB host memory, allows
+80 GiB for model files, and has a 30-minute startup-probe budget. The same
+profile applies to `models add`. Its resource and parser settings apply only
+to this Qwen checkpoint.
+
+```bash
+darkplum init --mode gpu --model Qwen/Qwen3.8-27B-FP8 --gpu-count 1
+darkplum deploy
+```
 
 **Running more than one self-hosted model.** Each model is its own vLLM
 deployment and takes one GPU, so grow the GPU node group first

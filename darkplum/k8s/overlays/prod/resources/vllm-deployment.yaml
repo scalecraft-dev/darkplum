@@ -43,7 +43,7 @@ spec:
           # entrypoint is the API server, hence the explicit command. Runs as an
           # unprivileged user: nothing here needs root, and /model (an emptyDir) is
           # writable by anyone.
-          image: vllm/vllm-openai:v0.6.6@sha256:6956052a3491118df885b37e240abebaf839b62495c3d54e617cb8401c54717b
+          image: vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true
@@ -96,33 +96,28 @@ spec:
               memory: 8Gi
       containers:
         - name: vllm
-          image: vllm/vllm-openai:v0.6.6@sha256:6956052a3491118df885b37e240abebaf839b62495c3d54e617cb8401c54717b
+          image: vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
           args:
-            - --model
+            # vLLM 0.34 uses `vllm serve MODEL`: the model is positional.
             - /model
             - --served-model-name
             - PLACEHOLDER_SERVED_MODEL_NAME
             - --port
             - "8000"
             - --max-model-len
-            - "8192"
+            - PLACEHOLDER_MAX_MODEL_LEN
             - --gpu-memory-utilization
             - "0.90"
             # Refuse pickle-format weights (arbitrary code execution on load). Remove
             # only for a trusted model that ships no safetensors.
             - --load-format
             - safetensors
-            # Never log prompts: vLLM logs every request's full prompt at INFO by default,
-            # which would put prompt text in container logs (and any log shipping).
-            # NOTE: --disable-log-requests is the vLLM 0.6.x spelling. Newer vLLM logs
-            # request prompts only when asked (--enable-log-requests) and REMOVES this
-            # flag, so it fails to start. When upgrading the image, drop this flag
-            # (and confirm prompts still are not logged).
-            - --disable-log-requests
+            # Request/prompt logging is off by default in vLLM 0.34.
+            # Never add --enable-log-requests: prompts must not enter logs.
           ports:
             - name: http
               containerPort: 8000

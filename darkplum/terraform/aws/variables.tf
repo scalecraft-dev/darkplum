@@ -112,6 +112,18 @@ variable "served_model_name" {
   default     = "mistral-7b"
 }
 
+variable "model_max_len" {
+  description = "Default self-hosted vLLM model context limit in tokens (prompt plus output). Must fit the model and GPU memory; changing it restarts the model on deploy."
+  type        = number
+  default     = 8192
+  nullable    = false
+
+  validation {
+    condition     = var.model_max_len >= 1 && floor(var.model_max_len) == var.model_max_len
+    error_message = "model_max_len must be a positive integer."
+  }
+}
+
 variable "db_backup_retention_days" {
   description = <<-EOT
     Days of automated RDS backups to keep. Point-in-time recovery reaches back

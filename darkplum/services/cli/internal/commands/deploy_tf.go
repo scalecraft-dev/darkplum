@@ -348,6 +348,7 @@ type deployOutputs struct {
 	InferenceRegion, BedrockModelFilter       string
 	GPUDesired                                int
 	ModelName, ModelRevision, ServedModel     string
+	MaxModelLen                               int
 	Repos                                     map[string]string // service -> ECR repository URL
 	GatewayRoleARN                            string
 	InvokeARNs                                []string
@@ -418,6 +419,10 @@ func parseOutputs(raw []byte) (deployOutputs, error) {
 		get("model_name", &o.ModelName)
 		get("model_revision", &o.ModelRevision)
 		get("served_model_name", &o.ServedModel)
+		get("model_max_len", &o.MaxModelLen)
+		if o.MaxModelLen < 1 {
+			errs = append(errs, errors.New(`terraform output "model_max_len" must be a positive integer`))
+		}
 	}
 	for _, svc := range release.Services {
 		if len(errs) == 0 && o.Repos[svc] == "" {
@@ -430,10 +435,13 @@ func parseOutputs(raw []byte) (deployOutputs, error) {
 	return o, nil
 }
 
-// changeCount is the number of resources a plan would create, update, delete or
-// replace; 0 means Terraform found nothing to do.
+// changeCount includes resource and output changes. Output-only changes must be
+// applied too: the manifests consume outputs such as model_max_len from state.
 func changeCount(planJSON []byte) (int, error) {
 	var p struct {
+		OutputChanges map[string]struct {
+			Actions []string `json:"actions"`
+		} `json:"output_changes"`
 		ResourceChanges []struct {
 			Change struct {
 				Actions []string `json:"actions"`
@@ -450,6 +458,12 @@ func changeCount(planJSON []byte) (int, error) {
 	for _, rc := range p.ResourceChanges {
 		a := rc.Change.Actions
 		if len(a) == 1 && (a[0] == "no-op" || a[0] == "read") && rc.Change.Importing == nil {
+			continue
+		}
+		n++
+	}
+	for _, c := range p.OutputChanges {
+		if len(c.Actions) == 1 && c.Actions[0] == "no-op" {
 			continue
 		}
 		n++

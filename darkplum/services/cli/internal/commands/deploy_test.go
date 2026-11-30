@@ -354,7 +354,7 @@ func TestParseOutputsRequiresEveryKey(t *testing.T) {
 	}
 	required := []string{"cluster_name", "provider_region", "vpc_cidr", "cluster_service_cidr", "database_url", "inference_region",
 		"bedrock_model_filter", "gpu_desired_size", "image_repositories", "gateway_role_arn", "bedrock_invoke_arns",
-		"model_name", "model_revision", "served_model_name"}
+		"model_name", "model_revision", "served_model_name", "model_max_len"}
 	for _, key := range required {
 		for how, mut := range map[string]func(map[string]any){
 			"absent": func(v map[string]any) { delete(v, key) },
@@ -891,8 +891,14 @@ func TestDeployMirrorFailureStopsTheKubePhase(t *testing.T) {
 
 func TestDeployWithGPUDeploysTheModelLastAndNeverWaitsForIt(t *testing.T) {
 	h := newDeployHarness(t, 1)
+	h.tf.outputs = outputsJSON(1, func(v map[string]any) { v["model_max_len"] = 32768 })
+	// A context-only edit must apply the output even without resource changes.
+	h.tf.planJSON = `{"resource_changes":[],"output_changes":{"model_max_len":{"actions":["update"],"before":8192,"after":32768}}}`
 	if err := h.run(); err != nil {
 		t.Fatalf("%v\n%s\n%s", err, h.out.String(), h.tl)
+	}
+	if !h.tf.ran("apply") {
+		t.Fatal("output-only change was not applied")
 	}
 	tl := h.tl
 	// Device plugin, then vLLM, strictly after the web rollout and before the self-test.
@@ -926,7 +932,7 @@ func TestDeployWithGPUDeploysTheModelLastAndNeverWaitsForIt(t *testing.T) {
 	// The model comes from the outputs, patched structurally.
 	found := false
 	for _, c := range h.k.calls {
-		if strings.Contains(string(c.stdin), "Qwen/Qwen2.5-7B-Instruct") && strings.Contains(string(c.stdin), "qwen-2.5-7b") {
+		if strings.Contains(string(c.stdin), "Qwen/Qwen2.5-7B-Instruct") && strings.Contains(string(c.stdin), `"--max-model-len","32768"`) {
 			found = true
 		}
 	}

@@ -32,6 +32,7 @@ type InitCmd struct {
 	Mode          string `help:"How models run: bedrock (cloud-managed models only, no GPU) or gpu (adds a self-hosted model). On an existing install, --mode bedrock removes its GPU nodes and self-hosted model when deployed, even with --yes." enum:"bedrock,gpu," default:""`
 	Model         string `help:"Self-hosted Hugging Face model id (gpu mode). Catalog ids use a reviewed pinned revision." default:""`
 	ModelRevision string `help:"Full 40-character commit SHA of --model. Required with --offline for a model outside the catalog." name:"model-revision" default:""`
+	MaxModelLen   *int   `help:"Default self-hosted model context limit in tokens (prompt plus output). New installs default to 8192; existing installs keep their setting unless given. Apply with deploy." name:"max-model-len"`
 	GPUInstance   string `help:"GPU instance type (gpu mode). Defaults to the one the model needs." name:"gpu-instance" default:""`
 	GPUCount      int    `help:"Number of GPU nodes, 1 to 8 (gpu mode; default 1); each self-hosted model takes one. An existing install keeps its count unless this is given." name:"gpu-count"`
 	ClusterName   string `help:"EKS cluster name; prefix of related resources." name:"cluster-name" default:"darkplum"`
@@ -191,6 +192,7 @@ type settings struct {
 	azs                               []string
 	gpu                               bool
 	model                             catalogModel
+	maxModelLen                       int
 	gpuInstance                       string
 	gpuCount                          int
 	geo, bedrockRegion                string
@@ -208,6 +210,9 @@ func reportedErr(format string, a ...any) error { return reportedError{fmt.Sprin
 
 // validateLocal checks every flag that needs no network, before any call is made.
 func (c *InitCmd) validateLocal(env *initEnv) error {
+	if c.MaxModelLen != nil && *c.MaxModelLen < 1 {
+		return env.fail("model context", strconv.Itoa(*c.MaxModelLen), "--max-model-len must be a positive integer", "invalid --max-model-len")
+	}
 	if err := validateClusterName(c.ClusterName); err != nil {
 		return env.fail("cluster name", c.ClusterName, "use 2-40 lowercase letters, digits and single hyphens, starting with a letter (e.g. darkplum-trial)", "invalid --cluster-name")
 	}
@@ -328,6 +333,9 @@ func (c *InitCmd) execute(env *initEnv) error {
 	}
 
 	s := &settings{throwaway: c.Throwaway, gpuCount: c.GPUCount}
+	if c.MaxModelLen != nil {
+		s.maxModelLen = *c.MaxModelLen
+	}
 	// An install that exists is not re-decided: its cluster, region, account and
 	// state location are fixed (see lockedFields). A fresh install has none.
 	if in, oerr := install.OpenDir(dir, c.ClusterName); oerr == nil {
@@ -744,6 +752,11 @@ func (s *settings) tfvars() []tfvarsKV {
 		tfvarsKV{"model_revision", s.model.Revision},
 		tfvarsKV{"served_model_name", s.model.Served},
 	)
+	maxLen := s.maxModelLen
+	if maxLen == 0 {
+		maxLen = defaultMaxModelLen
+	}
+	kv = append(kv, tfvarsKV{"model_max_len", maxLen})
 	kv = append(kv, s.web.kvs()...)
 	if s.throwaway {
 		kv = append(kv,
